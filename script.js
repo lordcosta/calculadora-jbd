@@ -5,14 +5,30 @@ function formatarValor(valor) {
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+// Exibe mensagens informativas no painel de resultado
+function exibirMensagem(texto, tipo = 'info') {
+    const resultado = document.getElementById('resultado');
+    resultado.innerHTML = `<p class="mensagem ${tipo}">${texto}</p>`;
+}
+
+function atualizarEstadoAdesao(habilitado) {
+    const btnAdesao = document.getElementById('botaoAdesao');
+    btnAdesao.disabled = !habilitado;
+    btnAdesao.setAttribute('aria-disabled', (!habilitado).toString());
+}
+
 // Função para carregar os dados do município selecionado
 async function carregarMunicipio(municipio) {
     try {
         const response = await fetch(`data/${municipio}.json`);
+        if (!response.ok) {
+            throw new Error(`Tabela do município não encontrada (status ${response.status})`);
+        }
         return await response.json();
     } catch (error) {
         console.error("Erro ao carregar o JSON do município:", error);
-        alert("Tabela de valores para este município ainda não está disponível.");
+        exibirMensagem("Tabela de valores para este município ainda não está disponível.", 'erro');
+        atualizarEstadoAdesao(false);
         return null;
     }
 }
@@ -20,7 +36,7 @@ async function carregarMunicipio(municipio) {
 // Função para atualizar as opções de forma de pagamento
 function atualizarFormasPagamento(dados, tipo, metragem) {
     const selectForma = document.getElementById('forma_pagamento');
-    selectForma.innerHTML = '';
+    selectForma.innerHTML = '<option value="">Selecione uma forma de pagamento</option>';
 
     if (!metragem || metragem <= 0 || !tipo || !dados) return;
 
@@ -118,7 +134,7 @@ function atualizarResultado(tipo, metragem, forma, resultado) {
     `;
 }
 
-console.log('Calculadora JBD - Versão JS v2.1.3');
+console.log('Calculadora JBD - Versão JS v2.1.4');
 
 // Carregar lista de municípios ao iniciar
 fetch("data/municipios.json")
@@ -137,6 +153,7 @@ fetch("data/municipios.json")
         console.error("Erro ao carregar municípios:", erro);
         const select = document.getElementById("municipio");
         select.innerHTML = '<option value="">Erro ao carregar municípios</option>';
+        exibirMensagem("Não foi possível carregar a lista de municípios.", 'erro');
     });
 
 // Eventos principais
@@ -147,14 +164,28 @@ const selectForma = document.getElementById('forma_pagamento');
 const btnCalcular = document.getElementById('calcular');
 const btnLimpar = document.getElementById('limpar');
 const btnAdesao = document.getElementById('botaoAdesao');
+const resultadoPainel = document.getElementById('resultado');
 
 let dadosAtuais = null;
 
+// Estado inicial
+atualizarEstadoAdesao(false);
+exibirMensagem('Preencha os dados para simular o valor.', 'info');
+
 selectMunicipio.addEventListener('change', async () => {
     const municipio = selectMunicipio.value;
-    if (!municipio) return;
+    if (!municipio) {
+        dadosAtuais = null;
+        atualizarFormasPagamento(null);
+        exibirMensagem('Escolha um município para carregar as tabelas.', 'info');
+        atualizarEstadoAdesao(false);
+        return;
+    }
     dadosAtuais = await carregarMunicipio(municipio);
     atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseInt(inputMetragem.value || 0));
+    if (!dadosAtuais) {
+        atualizarEstadoAdesao(false);
+    }
 });
 
 selectTipo.addEventListener('change', () => {
@@ -172,13 +203,28 @@ btnCalcular.addEventListener('click', () => {
     const metragem = parseInt(inputMetragem.value);
     const forma = selectForma.value;
 
-    if (!dadosAtuais || !tipo || !metragem || !forma) return;
+    if (!dadosAtuais) {
+        exibirMensagem('Selecione um município com tabela disponível antes de calcular.', 'aviso');
+        atualizarEstadoAdesao(false);
+        return;
+    }
+
+    if (!tipo || !metragem || !forma) {
+        exibirMensagem('Preencha todos os campos para realizar o cálculo.', 'aviso');
+        atualizarEstadoAdesao(false);
+        return;
+    }
 
     const resultado = calcularValor(dadosAtuais, tipo, metragem, forma);
-    if (resultado) {
-        atualizarResultado(tipo, metragem, forma, resultado);
-        btnAdesao.disabled = false; // Habilita botão após cálculo
+    if (!resultado) {
+        exibirMensagem('Não encontramos valores para a combinação selecionada.', 'erro');
+        atualizarEstadoAdesao(false);
+        return;
     }
+
+    atualizarResultado(tipo, metragem, forma, resultado);
+    atualizarEstadoAdesao(true); // Habilita botão após cálculo
+    btnAdesao.focus();
 });
 
 btnLimpar.addEventListener('click', () => {
@@ -186,9 +232,10 @@ btnLimpar.addEventListener('click', () => {
     selectTipo.selectedIndex = 0;
     inputMetragem.value = '';
     selectForma.innerHTML = '';
-    document.getElementById('resultado').innerHTML = '';
+    resultadoPainel.innerHTML = '';
     dadosAtuais = null;
-    btnAdesao.disabled = true; // Desabilita botão após limpar
+    atualizarEstadoAdesao(false); // Desabilita botão após limpar
+    exibirMensagem('Preencha os dados para simular o valor.', 'info');
 });
 
 // Botão que abre a página de adesão com os dados preenchidos via URL
