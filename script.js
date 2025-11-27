@@ -5,6 +5,15 @@ function formatarValor(valor) {
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+// Função auxiliar para converter a metragem, aceitando vírgula como separador decimal
+function parseMetragem(valor) {
+    if (!valor) return NaN;
+
+    const normalizado = valor.replace(',', '.');
+    const numero = parseFloat(normalizado);
+    return isNaN(numero) ? NaN : numero;
+}
+
 // Função para carregar os dados do município selecionado
 async function carregarMunicipio(municipio) {
     try {
@@ -107,9 +116,11 @@ function calcularValor(dados, tipo, metragem, formaNome) {
 
 // Função para atualizar o resultado na tela
 function atualizarResultado(tipo, metragem, forma, resultado) {
+    const metragemFormatada = metragem.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
     document.getElementById('resultado').innerHTML = `
         <strong>Tipo:</strong> ${tipo}<br>
-        <strong>Metragem:</strong> ${metragem} m²<br>
+        <strong>Metragem:</strong> ${metragemFormatada} m²<br>
         <strong>Forma de Pagamento:</strong> ${forma}<br>
         <strong>Valor Base:</strong> ${formatarValor(resultado.valorBase)}<br>
         <strong>Excedente:</strong> ${formatarValor(resultado.excedente)}<br>
@@ -154,22 +165,22 @@ selectMunicipio.addEventListener('change', async () => {
     const municipio = selectMunicipio.value;
     if (!municipio) return;
     dadosAtuais = await carregarMunicipio(municipio);
-    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseInt(inputMetragem.value || 0));
+    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseMetragem(inputMetragem.value));
 });
 
 selectTipo.addEventListener('change', () => {
     if (!dadosAtuais) return;
-    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseInt(inputMetragem.value || 0));
+    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseMetragem(inputMetragem.value));
 });
 
 inputMetragem.addEventListener('input', () => {
     if (!dadosAtuais) return;
-    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseInt(inputMetragem.value || 0));
+    atualizarFormasPagamento(dadosAtuais, selectTipo.value, parseMetragem(inputMetragem.value));
 });
 
 btnCalcular.addEventListener('click', () => {
     const tipo = selectTipo.value;
-    const metragem = parseInt(inputMetragem.value);
+    const metragem = parseMetragem(inputMetragem.value);
     const forma = selectForma.value;
 
     if (!dadosAtuais || !tipo || !metragem || !forma) return;
@@ -195,7 +206,7 @@ btnLimpar.addEventListener('click', () => {
 if (btnAdesao) {
     btnAdesao.addEventListener('click', () => {
         const tipo = selectTipo.value;
-        const metragem = parseInt(inputMetragem.value);
+        const metragem = parseMetragem(inputMetragem.value);
         const forma = selectForma.value;
 
         if (!dadosAtuais || !tipo || !metragem || !forma) return;

@@ -48,7 +48,13 @@
             </div>
             <div class="form-group">
                 <label for="metragem">Metragem Total (m²):</label>
-                <input type="number" id="metragem" min="1" placeholder="Digite a metragem" />
+                <input
+                    type="text"
+                    id="metragem"
+                    inputmode="decimal"
+                    min="1"
+                    placeholder="Ex.: 780,45"
+                />
             </div>
             <div class="form-group">
                 <label for="forma_pagamento">Forma de Pagamento:</label>
@@ -78,7 +84,7 @@
         btnCalcular.addEventListener('click', () => {
             // Habilita o botão somente após tentativa de cálculo válida
             const tipo = document.getElementById('tipo').value;
-            const metragem = parseInt(document.getElementById('metragem').value);
+            const metragem = parseMetragem(document.getElementById('metragem').value);
             const forma = document.getElementById('forma_pagamento').value;
 
             if (tipo && metragem && forma) {
