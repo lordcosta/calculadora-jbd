@@ -52,6 +52,24 @@ select, input {
     font-weight: bold;
     cursor: pointer;
 }
+.btn-destaque {
+    background-color: #28a745;
+    color: white;
+    font-weight: bold;
+    border: 2px solid #1e7e34;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.btn-destaque:hover:not(:disabled) {
+    background-color: #218838;
+    transform: scale(1.02);
+}
+
+.btn-destaque:disabled {
+    background-color: #ccc;
+    border-color: #999;
+    cursor: not-allowed;
+}
 .calcular {
     background-color: #003366;
     color: white;
@@ -66,6 +84,26 @@ select, input {
     background-color: #eef2ff;
     border-radius: 6px;
     font-size: 15px;
+}
+.mensagem {
+    margin: 0;
+    padding: 12px;
+    border-radius: 6px;
+}
+
+.mensagem.info {
+    background-color: #e7f1ff;
+    color: #0c3c78;
+}
+
+.mensagem.aviso {
+    background-color: #fff3cd;
+    color: #664d03;
+}
+
+.mensagem.erro {
+    background-color: #fde2e1;
+    color: #842029;
 }
 footer {
     text-align: center;
